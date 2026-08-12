@@ -321,6 +321,12 @@ export type TChatConversation =
           };
           /** Session key for resume */
           sessionKey?: string;
+          /** Persisted session mode for resume support (shared AcpChat surface) */
+          session_mode?: string;
+          /** MCP server name snapshot chosen when the conversation was created. */
+          mcp_servers?: string[];
+          /** Conversation-scoped MCP status snapshot shown in the sendbox menu. */
+          mcp_statuses?: IConversationMcpStatus[];
           /** Runtime validation snapshot used for post-switch strong checks */
           runtimeValidation?: {
             expectedWorkspace?: string;
@@ -407,6 +413,12 @@ export type TChatConversation =
           remoteAgentId: string;
           /** Remote session key for resume */
           sessionKey?: string;
+          /** Persisted session mode for resume support (shared AcpChat surface) */
+          session_mode?: string;
+          /** MCP server name snapshot chosen when the conversation was created. */
+          mcp_servers?: string[];
+          /** Conversation-scoped MCP status snapshot shown in the sendbox menu. */
+          mcp_statuses?: IConversationMcpStatus[];
           /** Skills snapshot for this conversation — authoritative list, written
            * once at creation. Join with `GET /api/skills` for descriptions. */
           skills?: string[];

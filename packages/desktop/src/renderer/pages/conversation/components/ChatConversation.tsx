@@ -291,6 +291,10 @@ const ChatConversation: React.FC<{
       // empty, no send box mounts, and the queued initial message in
       // `acp_initial_message_<id>` is never delivered, so the turn never starts.
       case 'antigravity':
+      // Revived remote agents (OpenClaw native gateway backend) stream through
+      // the same message.stream channel, so they share the AcpChat surface.
+      case 'remote':
+      case 'openclaw-gateway':
         return (
           <AcpChat
             key={conversation.id}

@@ -8,10 +8,11 @@ describe('conversation read-only policy', () => {
     expect(isLegacyReadOnlyConversationType('aionrs')).toBe(false);
 
     expect(isLegacyReadOnlyConversationType('codex')).toBe(true);
-    expect(isLegacyReadOnlyConversationType('openclaw-gateway')).toBe(true);
     expect(isLegacyReadOnlyConversationType('nanobot')).toBe(true);
-    expect(isLegacyReadOnlyConversationType('remote')).toBe(true);
     expect(isLegacyReadOnlyConversationType('gemini')).toBe(true);
+    // Revived: remote/openclaw-gateway conversations are interactive again.
+    expect(isLegacyReadOnlyConversationType('openclaw-gateway')).toBe(false);
+    expect(isLegacyReadOnlyConversationType('remote')).toBe(false);
   });
 
   it('does not mark missing type as read-only', () => {

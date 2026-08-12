@@ -64,7 +64,7 @@ vi.mock('@/renderer/pages/conversation/Preview', () => ({
   usePreviewContext: () => ({ openPreview: vi.fn() }),
 }));
 
-function legacyConversation(type: 'gemini' | 'codex' | 'openclaw-gateway' | 'nanobot' | 'remote'): TChatConversation {
+function legacyConversation(type: 'gemini' | 'codex' | 'nanobot'): TChatConversation {
   return {
     id: `conv-${type}`,
     user_id: 'user-1',
@@ -88,17 +88,25 @@ describe('ChatConversation legacy runtime rendering', () => {
     usePresetAssistantInfoMock.mockReturnValue({ info: undefined, isLoading: false });
   });
 
-  it.each(['gemini', 'codex', 'openclaw-gateway', 'nanobot', 'remote'] as const)(
-    'renders %s history without the old runtime chat',
-    (type) => {
-      render(<ChatConversation conversation={legacyConversation(type)} />);
+  it.each(['gemini', 'codex', 'nanobot'] as const)('renders %s history without the old runtime chat', (type) => {
+    render(<ChatConversation conversation={legacyConversation(type)} />);
 
-      expect(screen.getByText('message history')).toBeInTheDocument();
-      expect(screen.queryByTestId('legacy-openclaw-chat')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('legacy-nanobot-chat')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('legacy-remote-chat')).not.toBeInTheDocument();
-    }
-  );
+    expect(screen.getByText('message history')).toBeInTheDocument();
+    expect(screen.queryByTestId('legacy-openclaw-chat')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('legacy-nanobot-chat')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('legacy-remote-chat')).not.toBeInTheDocument();
+  });
+
+  // Revived runtimes: remote / openclaw-gateway conversations are
+  // interactive again and render through the shared AcpChat path.
+  it.each(['openclaw-gateway', 'remote'] as const)('renders %s through the live AcpChat runtime', (type) => {
+    render(<ChatConversation conversation={legacyConversation(type)} />);
+
+    expect(screen.getByTestId('mock-acp-chat')).toBeInTheDocument();
+    expect(acpChatMock).toHaveBeenCalled();
+    expect(screen.queryByTestId('legacy-openclaw-chat')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('legacy-remote-chat')).not.toBeInTheDocument();
+  });
 
   it('prefers preset assistant backend over legacy extra backend for ACP conversations', () => {
     usePresetAssistantInfoMock.mockReturnValue({

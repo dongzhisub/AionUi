@@ -107,7 +107,9 @@ describe('create scheduled task conversation action', () => {
     expect(onSessionClick).toHaveBeenCalledOnce();
   });
 
-  it.each(['openclaw-gateway', 'nanobot', 'remote', 'gemini', 'codex'])(
+  // openclaw-gateway and remote are revived (interactive via the native
+  // gateway backend) and take the normal conversation route instead.
+  it.each(['nanobot', 'gemini', 'codex'])(
     'routes the read-only %s conversation to a draft-preserving Guid prefill',
     (type) => {
       const { result } = renderActions();

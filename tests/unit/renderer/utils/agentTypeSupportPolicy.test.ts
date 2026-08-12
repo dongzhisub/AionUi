@@ -9,9 +9,10 @@ describe('Guid agent support policy', () => {
   it('marks retired top-level runtime agent types as deprecated', () => {
     expect(isDeprecatedRuntimeAgentType('acp')).toBe(false);
     expect(isDeprecatedRuntimeAgentType('aionrs')).toBe(false);
-    expect(isDeprecatedRuntimeAgentType('openclaw-gateway')).toBe(true);
+    // Revived with the native OpenClaw gateway backend (remote agents).
+    expect(isDeprecatedRuntimeAgentType('openclaw-gateway')).toBe(false);
+    expect(isDeprecatedRuntimeAgentType('remote')).toBe(false);
     expect(isDeprecatedRuntimeAgentType('nanobot')).toBe(true);
-    expect(isDeprecatedRuntimeAgentType('remote')).toBe(true);
     expect(isDeprecatedRuntimeAgentType('gemini')).toBe(true);
   });
 

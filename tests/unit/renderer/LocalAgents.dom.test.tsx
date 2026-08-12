@@ -225,12 +225,12 @@ describe('LocalAgents', () => {
 
     expect(screen.getByText('settings.agents')).toBeTruthy();
     expect(screen.getByText('settings.agentManagement.customAgents')).toBeTruthy();
-    // Only Claude Code shows 'missing' now; openclaw-gateway is filtered out as deprecated
-    expect(screen.getByText('settings.agentManagement.statusMissing')).toBeTruthy();
+    // Claude Code and the revived OpenClaw Gateway agent both show 'missing'
+    expect(screen.getAllByText('settings.agentManagement.statusMissing').length).toBe(2);
     expect(screen.getByText('settings.agentManagement.statusOffline')).toBeTruthy();
     expect(screen.queryByText('settings.agentManagement.goToChat')).toBeNull();
-    // Verify deprecated agent is filtered out
-    expect(screen.queryByText('OpenClaw Gateway')).toBeNull();
+    // Revived: the OpenClaw Gateway agent is listed again
+    expect(screen.getByText('OpenClaw Gateway')).toBeTruthy();
   });
 
   it('shows a lightweight refresh hint while the management view is revalidating', () => {
@@ -259,11 +259,11 @@ describe('LocalAgents', () => {
     // Agent names render
     expect(screen.getByText('Aion CLI')).toBeInTheDocument();
     expect(screen.getByText('Claude Code')).toBeInTheDocument();
-    // Deprecated openclaw-gateway agent is filtered out
-    expect(screen.queryByText('OpenClaw Gateway')).toBeNull();
-    // Status tags render
+    // Revived openclaw-gateway agent is listed again
+    expect(screen.getByText('OpenClaw Gateway')).toBeInTheDocument();
+    // Status tags render (Claude Code and OpenClaw Gateway are both 'missing')
     expect(screen.getByText('settings.agentManagement.statusOnline')).toBeInTheDocument();
-    expect(screen.getByText('settings.agentManagement.statusMissing')).toBeInTheDocument();
+    expect(screen.getAllByText('settings.agentManagement.statusMissing').length).toBe(2);
   });
 
   it('does not render the market-install CTA in the diagnostics-only agent page', () => {
@@ -377,7 +377,7 @@ describe('LocalAgents', () => {
     expect(claude.compareDocumentPosition(kimi) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
-  it('renders agent management as a single diagnostics page without local/remote tabs', () => {
+  it('renders agent management with local and remote tabs', () => {
     useManagedAgents.mockReturnValue({
       agents: makeAgents(),
       revalidate: vi.fn(),
@@ -393,7 +393,9 @@ describe('LocalAgents', () => {
     );
 
     expect(screen.getByText('Aion CLI')).toBeInTheDocument();
-    expect(screen.queryByText('settings.agentManagement.localAgents')).toBeNull();
+    // Revived: the local/remote tabs are back, and ?tab=remote is honored
+    expect(screen.getByText('settings.agentManagement.localAgents')).toBeInTheDocument();
+    expect(screen.getByText('settings.agentManagement.remoteAgents')).toBeInTheDocument();
   });
 
   it('surfaces custom-agent toggle failures to the user', async () => {
