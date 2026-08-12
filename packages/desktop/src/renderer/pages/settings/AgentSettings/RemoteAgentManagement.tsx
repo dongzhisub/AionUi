@@ -5,7 +5,7 @@
  */
 
 import { ipcBridge } from '@/common';
-import type { RemoteAgentConfig, RemoteAgentInput } from '@/common/types/agent/remoteAgentTypes';
+import type { GatewaySessionInfo, RemoteAgentConfig, RemoteAgentInput } from '@/common/types/agent/remoteAgentTypes';
 import EmojiPicker from '@/renderer/components/chat/EmojiPicker';
 import { openExternalUrl } from '@/renderer/utils/platform';
 import {
@@ -26,6 +26,7 @@ import AionModal from '@/renderer/components/base/AionModal';
 import { Attention, Edit, Plus, ReduceOne, Robot, Speed } from '@icon-park/react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import useSWR from 'swr';
 
 const FormItem = Form.Item;
@@ -408,10 +409,51 @@ const RemoteAgentFormModal: React.FC<{
 
 const RemoteAgentManagement: React.FC = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { data: agents, mutate } = useSWR('remote-agents.list', () => ipcBridge.remoteAgent.list.invoke());
   const [modalVisible, setModalVisible] = useState(false);
   const [editAgent, setEditAgent] = useState<RemoteAgentConfig>();
+  const [sessionsAgent, setSessionsAgent] = useState<RemoteAgentConfig>();
+  const [gatewaySessions, setGatewaySessions] = useState<GatewaySessionInfo[]>([]);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
   const remoteActionButtonClassName = '!rounded-10px !px-10px';
+
+  const handleBrowseSessions = useCallback(async (agent: RemoteAgentConfig) => {
+    setSessionsAgent(agent);
+    setSessionsLoading(true);
+    setGatewaySessions([]);
+    try {
+      const sessions = await ipcBridge.remoteAgent.gatewaySessions.invoke({ id: agent.id });
+      setGatewaySessions(sessions);
+    } catch (error) {
+      console.error('Failed to list gateway sessions:', error);
+      Message.error(String(error instanceof Error ? error.message : error));
+    } finally {
+      setSessionsLoading(false);
+    }
+  }, []);
+
+  const handleOpenSession = useCallback(
+    async (agent: RemoteAgentConfig, session: GatewaySessionInfo) => {
+      try {
+        const conversation = await ipcBridge.conversation.create.invoke({
+          type: 'remote',
+          name: session.key,
+          extra: { remote_agent_id: agent.id, sessionKey: session.key },
+        });
+        if (!conversation?.id) {
+          Message.error('Failed to create conversation');
+          return;
+        }
+        setSessionsAgent(undefined);
+        void navigate(`/conversation/${conversation.id}`);
+      } catch (error) {
+        console.error('Failed to open gateway session:', error);
+        Message.error(String(error instanceof Error ? error.message : error));
+      }
+    },
+    [navigate]
+  );
 
   const handleAdd = useCallback(() => {
     setEditAgent(undefined);
@@ -523,7 +565,17 @@ const RemoteAgentManagement: React.FC = () => {
                 {agent.url}
               </Typography.Text>
 
-              <div className='mt-auto grid grid-cols-2 gap-8px'>
+              <div className='mt-auto grid grid-cols-3 gap-8px'>
+                {agent.protocol === 'openclaw' && (
+                  <Button
+                    size='small'
+                    type='secondary'
+                    className={remoteActionButtonClassName}
+                    onClick={() => void handleBrowseSessions(agent)}
+                  >
+                    {t('settings.remoteAgent.sessions', { defaultValue: 'Sessions' })}
+                  </Button>
+                )}
                 <Button
                   size='small'
                   type='secondary'
@@ -555,6 +607,55 @@ const RemoteAgentManagement: React.FC = () => {
         onClose={() => setModalVisible(false)}
         onSaved={handleSaved}
       />
+
+      <Modal
+        title={t('settings.remoteAgent.sessionsTitle', { defaultValue: 'Gateway Sessions' })}
+        visible={sessionsAgent !== undefined}
+        footer={null}
+        onCancel={() => setSessionsAgent(undefined)}
+        style={{ width: 640 }}
+      >
+        {sessionsLoading ? (
+          <div className='flex justify-center py-32px'>
+            <Spin />
+          </div>
+        ) : gatewaySessions.length === 0 ? (
+          <div className='py-32px text-center'>
+            <Typography.Text type='secondary'>
+              {t('settings.remoteAgent.sessionsEmpty', { defaultValue: 'No sessions found on this gateway' })}
+            </Typography.Text>
+          </div>
+        ) : (
+          <div className='flex max-h-[420px] flex-col gap-8px overflow-y-auto'>
+            {gatewaySessions.map((session) => (
+              <div
+                key={session.key}
+                className='cursor-pointer rounded-8px border border-solid border-[var(--color-border-2)] p-12px transition-colors hover:border-[var(--color-border-3)] hover:bg-[var(--color-fill-1)]'
+                onClick={() => sessionsAgent && void handleOpenSession(sessionsAgent, session)}
+              >
+                <div className='mb-4px text-13px font-medium break-all'>{session.key}</div>
+                <div className='flex flex-wrap items-center gap-6px'>
+                  {(session.origin_provider || session.last_channel) && (
+                    <Tag size='small' color='arcoblue'>
+                      {session.origin_provider || session.last_channel}
+                    </Tag>
+                  )}
+                  {session.archived && (
+                    <Tag size='small' color='gray'>
+                      {t('settings.remoteAgent.sessionArchived', { defaultValue: 'archived' })}
+                    </Tag>
+                  )}
+                  {session.updated_at && (
+                    <Typography.Text type='secondary' className='text-12px'>
+                      {new Date(session.updated_at).toLocaleString()}
+                    </Typography.Text>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };

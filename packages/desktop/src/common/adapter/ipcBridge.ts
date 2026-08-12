@@ -1210,8 +1210,12 @@ export const remoteAgent = {
     { success: boolean; error?: string },
     { url: string; auth_type: string; auth_token?: string; allow_insecure?: boolean }
   >('/api/remote-agents/test-connection'),
-  handshake: httpPost<{ status: 'ok' | 'pending_approval' | 'error'; error?: string }, { id: string }>(
-    (p) => `/api/remote-agents/${p.id}/handshake`
+  handshake: httpPost<
+    { status: 'ok' | 'pending_approval' | 'error'; error?: string; request_id?: string; device_id?: string },
+    { id: string }
+  >((p) => `/api/remote-agents/${p.id}/handshake`),
+  gatewaySessions: httpGet<import('@/common/types/agent/remoteAgentTypes').GatewaySessionInfo[], { id: string }>(
+    (p) => `/api/remote-agents/${p.id}/gateway-sessions`
   ),
 };
 
@@ -1675,7 +1679,7 @@ export interface IConfirmMessageParams {
 }
 
 export interface ICreateConversationParams {
-  type?: 'acp' | 'aionrs';
+  type?: 'acp' | 'aionrs' | 'remote';
   id?: string;
   name?: string;
   model?: TProviderWithModel;
@@ -1730,6 +1734,8 @@ export interface ICreateConversationParams {
     /** Legacy marker for pre-provider-probe health-check conversations. */
     is_health_check?: boolean;
     remote_agent_id?: string;
+    /** Attach to an existing gateway session (OpenClaw native protocol). */
+    sessionKey?: string;
     extra_skill_paths?: string[];
     team_id?: string;
   };

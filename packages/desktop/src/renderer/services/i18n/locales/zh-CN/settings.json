@@ -1273,7 +1273,11 @@
     "pendingApprovalHint": "请在 OpenClaw Gateway 上批准此设备",
     "pendingTimeout": "审批请求已过期（5 分钟）。请重试。",
     "pendingCancel": "取消",
-    "pendingTimeRemaining": "剩余时间：{{time}}"
+    "pendingTimeRemaining": "剩余时间：{{time}}",
+    "sessions": "会话",
+    "sessionsTitle": "网关会话",
+    "sessionsEmpty": "该网关上没有会话",
+    "sessionArchived": "已归档"
   },
   "retry": "重试",
   "runtimeStatus": {

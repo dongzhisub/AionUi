@@ -49,3 +49,15 @@ export type RemoteAgentInput = {
   avatar?: string;
   description?: string;
 };
+
+/** One gateway session row from GET /api/remote-agents/{id}/gateway-sessions. */
+export interface GatewaySessionInfo {
+  key: string;
+  session_id?: string;
+  kind?: string;
+  origin_provider?: string;
+  origin_surface?: string;
+  last_channel?: string;
+  updated_at?: number;
+  archived?: boolean;
+}

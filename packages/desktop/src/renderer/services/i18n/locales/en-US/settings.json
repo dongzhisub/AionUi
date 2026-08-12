@@ -1272,7 +1272,11 @@
     "pendingApprovalHint": "Please approve this device on the OpenClaw Gateway",
     "pendingTimeout": "Approval request expired (5 minutes). Please try again.",
     "pendingCancel": "Cancel",
-    "pendingTimeRemaining": "Time remaining: {{time}}"
+    "pendingTimeRemaining": "Time remaining: {{time}}",
+    "sessions": "Sessions",
+    "sessionsTitle": "Gateway Sessions",
+    "sessionsEmpty": "No sessions found on this gateway",
+    "sessionArchived": "archived"
   },
   "retry": "Retry",
   "runtimeStatus": {
