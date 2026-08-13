@@ -1003,6 +1003,8 @@ export const useMessageLstCache = (key: string) => {
       });
     });
   }, [key, update]);
+
+  return { loadMessages };
 };
 
 export const beforeUpdateMessageList = (fn: (list: TMessage[]) => TMessage[]) => {

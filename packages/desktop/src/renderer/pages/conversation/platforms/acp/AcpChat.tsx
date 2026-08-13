@@ -8,6 +8,7 @@ import type { IConversationMcpStatus } from '@/common/config/storage';
 import type { ChatFileRef } from '@/common/types/chatFile';
 import { ConversationProvider } from '@/renderer/hooks/context/ConversationContext';
 import { CHAT_SURFACE_CONTAINER_CLASS } from '@/renderer/pages/conversation/utils/chatSurfaceWidth';
+import { ensureConversationRuntime } from '@/renderer/pages/conversation/utils/ensureConversationRuntime';
 import { useTeamPermission } from '@/renderer/pages/team/hooks/TeamPermissionContext';
 import type { TeamSendBoxRuntime } from '@/renderer/pages/team/components/teamSendRuntime';
 import FlexFullContainer from '@renderer/components/layout/FlexFullContainer';
@@ -21,7 +22,7 @@ import {
 } from '@renderer/pages/conversation/Messages/hooks';
 import { usePendingConfirmationsRecovery } from '@renderer/pages/conversation/Messages/usePendingConfirmationsRecovery';
 import HOC from '@renderer/utils/ui/HOC';
-import React from 'react';
+import React, { useEffect } from 'react';
 import AcpE2EStreamInjector from './AcpE2EStreamInjector';
 import AcpSendBox from './AcpSendBox';
 import { useAcpMessage } from './useAcpMessage';
@@ -61,8 +62,29 @@ const AcpChat: React.FC<{
   forkCapability,
   promptCapability,
 }) => {
-  useMessageLstCache(conversation_id);
+  const { loadMessages } = useMessageLstCache(conversation_id);
   usePendingConfirmationsRecovery(conversation_id);
+
+  // Remote (OpenClaw gateway) conversations: on open, ensure the runtime —
+  // the backend backfills the attached gateway session's transcript during
+  // ensure — then reload the message list once so the backfilled history
+  // shows up (the initial mount fetch races the backfill otherwise).
+  const isRemoteBackend = backend === 'remote' || backend === 'openclaw-gateway';
+  useEffect(() => {
+    if (!isRemoteBackend) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        await ensureConversationRuntime(conversation_id);
+        if (!cancelled) await loadMessages();
+      } catch (error) {
+        console.error('[AcpChat] Failed to ensure remote conversation runtime:', error);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [conversation_id, isRemoteBackend, loadMessages]);
   const teamPermission = useTeamPermission();
   const messageState = useAcpMessage(conversation_id, {
     skipWarmup: Boolean(teamPermission),
